@@ -1,5 +1,4 @@
 import { memo as _$memo } from "@opentui/solid";
-import { use as _$use } from "@opentui/solid";
 import { insertNode as _$insertNode } from "@opentui/solid";
 import { createComponent as _$createComponent } from "@opentui/solid";
 import { effect as _$effect } from "@opentui/solid";
@@ -8,8 +7,7 @@ import { setProp as _$setProp } from "@opentui/solid";
 import { createElement as _$createElement } from "@opentui/solid";
 /** @jsxImportSource @opentui/solid */
 import { appendFileSync } from "node:fs";
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { LayoutEvents } from "@opentui/core";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { Plugin } from "@opencode/plugin/tui";
 import { allocateSegments, EMPTY, FILLED, formatMoney, formatTokens } from "./bar.js";
 
@@ -239,21 +237,10 @@ function Panel(props) {
    * terminal resize does not leave a stale bar.
    */
   const [available, setAvailable] = createSignal(FALLBACK_BAR_WIDTH);
-  let measured;
-  const track = box => {
-    measured = box;
-    if (box) setAvailable(normalizeWidth(box.width));
-  };
-  onMount(() => {
-    if (!measured) return;
-    const onResize = () => setAvailable(normalizeWidth(measured.width));
-    measured.on(LayoutEvents.RESIZED, onResize);
-    onCleanup(() => measured?.off(LayoutEvents.RESIZED, onResize));
-  });
-  onCleanup(() => {
-    measured = undefined;
-  });
-  const barWidth = createMemo(() => config.barWidth === "auto" ? available() : config.barWidth);
+  function updateBarWidth() {
+    setAvailable(normalizeWidth(this.width));
+  }
+  const barWidth = () => config.barWidth === "auto" ? available() : config.barWidth;
   const colors = createMemo(() => {
     const t = theme();
     return {
@@ -372,7 +359,6 @@ function Panel(props) {
           _el$9 = _$createElement("text");
         _$insertNode(_el$6, _el$7);
         _$insertNode(_el$6, _el$9);
-        _$use(track, _el$6);
         _$setProp(_el$6, "flexDirection", "column");
         _$setProp(_el$6, "width", "100%");
         _$insertNode(_el$7, _el$8);
@@ -510,7 +496,16 @@ function Panel(props) {
             });
           }
         }), null);
-        _$effect(_$p => _$setProp(_el$7, "fg", theme().text.base, _$p));
+        _$effect(_p$ => {
+          var _v$3 = config.barWidth === "auto" ? updateBarWidth : undefined,
+            _v$4 = theme().text.base;
+          _v$3 !== _p$.e && (_p$.e = _$setProp(_el$6, "onSizeChange", _v$3, _p$.e));
+          _v$4 !== _p$.t && (_p$.t = _$setProp(_el$7, "fg", _v$4, _p$.t));
+          return _p$;
+        }, {
+          e: undefined,
+          t: undefined
+        });
         return _el$6;
       })();
     }

@@ -215,8 +215,8 @@ npm run typecheck
 npm test
 ```
 
-`barWidth: "auto"` measures the sidebar at runtime and subscribes to
-`LayoutEvents.RESIZED`, so the bar follows terminal resizes without polling.
+`barWidth: "auto"` uses the sidebar box's `onSizeChange` callback, so the bar
+follows layout changes without polling.
 
 ## Compatibility
 

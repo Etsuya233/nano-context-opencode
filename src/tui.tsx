@@ -1,7 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 import { appendFileSync } from "node:fs"
-import { createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor } from "solid-js"
-import { LayoutEvents, type BoxRenderable, type RGBA } from "@opentui/core"
+import { createMemo, createSignal, For, Show, type Accessor } from "solid-js"
+import type { BoxRenderable, RGBA } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 
 import { allocateSegments, EMPTY, FILLED, formatMoney, formatTokens, type Bucket } from "./bar.ts"
@@ -254,23 +254,10 @@ function Panel(props: { context: Plugin.Context; sessionID: string; config: Conf
    * terminal resize does not leave a stale bar.
    */
   const [available, setAvailable] = createSignal(FALLBACK_BAR_WIDTH)
-  let measured: BoxRenderable | undefined
-  const track = (box: BoxRenderable | undefined) => {
-    measured = box
-    if (box) setAvailable(normalizeWidth(box.width))
+  function updateBarWidth(this: BoxRenderable) {
+    setAvailable(normalizeWidth(this.width))
   }
-  onMount(() => {
-    if (!measured) return
-    const onResize = () => setAvailable(normalizeWidth(measured!.width))
-    measured.on(LayoutEvents.RESIZED, onResize)
-    onCleanup(() => measured?.off(LayoutEvents.RESIZED, onResize))
-  })
-  onCleanup(() => {
-    measured = undefined
-  })
-  const barWidth = createMemo(() =>
-    config.barWidth === "auto" ? available() : (config.barWidth as number),
-  )
+  const barWidth = () => (config.barWidth === "auto" ? available() : config.barWidth)
 
   const colors = createMemo(() => {
     const t = theme()
@@ -376,7 +363,11 @@ function Panel(props: { context: Plugin.Context; sessionID: string; config: Conf
       {(current: Accessor<Usage>) => {
         const palette = colors()
         return (
-          <box flexDirection="column" width="100%" ref={track}>
+          <box
+            flexDirection="column"
+            width="100%"
+            onSizeChange={config.barWidth === "auto" ? updateBarWidth : undefined}
+          >
             <text fg={theme().text.base}>
               <b>{config.label}</b>
             </text>
